@@ -25,7 +25,7 @@ int main(int argc, char *argv[]) {
     int port = 10000;
     int tedad_thread = 1;
     int zarfiat_buffer = 1;
-    const char *policy = "FIFO";
+    const char *policy = "SFF";
     int cachekb = 0;
 
     for (int i = 1; i < argc; i += 2) {
