@@ -4,6 +4,7 @@
 #include <string.h>
 #include <limits.h>
 #include <errno.h>
+#include "queue.h"
 
 int read_number(const char *text) {
     char *end;
@@ -76,6 +77,29 @@ int main(int argc, char *argv[]) {
     printf("Buffer: %d\n", zarfiat_buffer);
     printf("Policy: %s\n", policy);
     printf("Cache: %d KB\n", cachekb);
+
+    Queue q;
+    Request req;
+
+    if (!init_queue(&q, 3))
+        return 1;
+
+    Request a = {1, "A.txt", 500};
+    Request b = {2, "B.txt", 100};
+    Request c = {3, "C.txt", 300};
+
+    push_request(&q, a);
+    push_request(&q, b);
+    push_request(&q, c);
+
+    printf("\nQueue test:\n");
+
+    while (!is_empty(&q)) {
+        pop_request(&q, &req, policy);
+        printf("%s - %ld\n", req.path, req.size);
+    }
+
+    free_queue(&q);
 
     return 0;
 }
