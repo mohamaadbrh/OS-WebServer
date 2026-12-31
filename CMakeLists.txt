@@ -8,3 +8,4 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 add_executable(wserver main.c
         queue.c
         queue.h)
+add_executable(test_queue test_queue.c queue.c queue.h)
