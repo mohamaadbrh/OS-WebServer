@@ -5,18 +5,6 @@ project(OS_WebServer C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-add_executable(wserver main.c
-        queue.c
-        queue.h
-        cache.c
-        cache.h
-        http.c
-        http.h
-        file.c
-        file.h
-        special.c
-        special.h)
-
 add_executable(test_queue test_queue.c
         queue.c
         queue.h)
@@ -60,4 +48,26 @@ if(UNIX)
             queue.h)
 
     target_link_libraries(test_pool_sff Threads::Threads)
+endif()
+if(UNIX)
+    find_package(Threads REQUIRED)
+
+    add_executable(wserver
+            main.c
+            queue.c
+            queue.h
+            cache.c
+            cache.h
+            http.c
+            http.h
+            file.c
+            file.h
+            special.c
+            special.h
+            server.c
+            server.h
+            pool.c
+            pool.h)
+
+    target_link_libraries(wserver Threads::Threads)
 endif()
