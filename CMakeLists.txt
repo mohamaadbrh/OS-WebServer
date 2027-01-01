@@ -31,3 +31,5 @@ add_executable(test_http test_http.c
 
 add_executable(test_file test_file.c file.c file.h cache.c
         cache.h)
+
+add_executable(test_special test_special.c special.c special.h)
