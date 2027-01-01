@@ -11,7 +11,9 @@ add_executable(wserver main.c
         cache.c
         cache.h
         http.c
-        http.h)
+        http.h
+        file.c
+        file.h)
 
 add_executable(test_queue test_queue.c
         queue.c
