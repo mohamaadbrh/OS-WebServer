@@ -26,3 +26,5 @@ add_executable(test_cache test_cache.c
 add_executable(test_http test_http.c
         http.c
         http.h)
+
+add_executable(test_file test_file.c file.c file.h)
