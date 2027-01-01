@@ -51,3 +51,13 @@ if(UNIX)
 
     target_link_libraries(test_pool Threads::Threads)
 endif()
+if(UNIX)
+    add_executable(test_pool_sff
+            test_pool_sff.c
+            pool.c
+            pool.h
+            queue.c
+            queue.h)
+
+    target_link_libraries(test_pool_sff Threads::Threads)
+endif()
