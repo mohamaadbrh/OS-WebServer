@@ -39,3 +39,15 @@ if(UNIX)
             server.c
             server.h)
 endif()
+if(UNIX)
+    find_package(Threads REQUIRED)
+
+    add_executable(test_pool
+            test_pool.c
+            pool.c
+            pool.h
+            queue.c
+            queue.h)
+
+    target_link_libraries(test_pool Threads::Threads)
+endif()
