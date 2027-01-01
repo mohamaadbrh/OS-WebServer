@@ -5,6 +5,7 @@ typedef struct {
     int client;
     char path[1024];
     long size;
+    double arrival_time;
 } Request;
 
 typedef struct {

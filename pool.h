@@ -9,7 +9,11 @@ typedef struct {
 
     pthread_t *threads;
     int thread_count;
-
+    int total;
+    int started;
+    int *worker_counts;
+    int max_queue;
+    double total_wait;
     pthread_mutex_t mutex;
     pthread_cond_t not_empty;
     pthread_cond_t not_full;

@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,11 +8,12 @@
 #include "pool.h"
 #include "file.h"
 #include "cache.h"
-
 #include <unistd.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <sys/stat.h>
+#include "special.h"
+#include <time.h>
 
 int read_number(const char *text) {
     char *end;
@@ -63,9 +63,32 @@ void send_response(int client, int status,
             send_all(client, data, size);
     }
 }
+void spin_work(int ms) {
+    struct timespec t;
 
+    t.tv_sec = ms / 1000;
+    t.tv_nsec = (ms % 1000) * 1000000L;
+
+    while (nanosleep(&t, &t) == -1 && errno == EINTR) {
+    }
+}
 void handle_request(Request req) {
+    int ms = get_spin_ms(req.path);
 
+    if (ms >= 0) {
+        spin_work(ms);
+
+        char body[100];
+
+        snprintf(body, sizeof(body),
+                 "Spin finished: %d ms\n", ms);
+
+        send_response(req.client, 200,
+                      "text/plain", body, strlen(body));
+
+        close(req.client);
+        return;
+    }
     size_t size;
 
     pthread_mutex_lock(&cache_mutex);
@@ -224,8 +247,65 @@ int main(int argc, char *argv[]) {
 
             close(client);
             continue;
-        }
+        }        if (strcmp(req.path, "/stats") == 0) {
 
+            char body[4096];
+
+            pthread_mutex_lock(&pool.mutex);
+            pthread_mutex_lock(&cache_mutex);
+
+            int started = pool.started;
+            double avg = 0;
+
+            if (started > 0)
+                avg = pool.total_wait / started;
+
+            int n = make_stats(
+                body, sizeof(body),
+                pool.total,
+                pool.worker_counts,
+                pool.thread_count,
+                pool.queue.count,
+                pool.max_queue,
+                avg,
+                cache.hit,
+                cache.miss,
+                cache.eviction
+            );
+
+            pthread_mutex_unlock(&cache_mutex);
+            pthread_mutex_unlock(&pool.mutex);
+
+            if (n >= 0)
+                send_response(client, 200,
+                              "text/plain", body, n);
+            else
+                send_response(client, 500,
+                              "text/plain", "Error", 5);
+
+            close(client);
+            continue;
+        }
+        if (strncmp(req.path, "/spin", 5) == 0) {
+
+            int ms = get_spin_ms(req.path);
+
+            if (ms < 0 || ms > 10000) {
+                send_response(client, 400,
+                              "text/plain",
+                              "Invalid spin", 12);
+
+                close(client);
+                continue;
+            }
+
+            req.size = 0;
+
+            if (!add_request(&pool, req))
+                close(client);
+
+            continue;
+        }
         if (strcmp(req.path, "/") == 0)
             strcpy(req.path, "/index.html");
 
