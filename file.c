@@ -63,3 +63,20 @@ char *read_file(const char *path, size_t *size) {
 
     return data;
 }
+char *load_file(Cache *c, const char *path,
+                size_t *size) {
+
+    char *data = get_cache(c, path, size);
+
+    if (data != NULL)
+        return data;
+
+    data = read_file(path, size);
+
+    if (data == NULL)
+        return NULL;
+
+    put_cache(c, path, data, *size);
+
+    return data;
+}
