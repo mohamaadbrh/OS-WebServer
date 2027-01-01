@@ -9,16 +9,18 @@ add_executable(wserver main.c
         queue.c
         queue.h
         cache.c
-        cache.h)
+        cache.h
+        http.c
+        http.h)
 
 add_executable(test_queue test_queue.c
         queue.c
         queue.h)
-add_executable(test_cache test_cache.c cache.c cache.h)
-add_executable(wserver main.c
-        queue.c
-        queue.h
+
+add_executable(test_cache test_cache.c
         cache.c
-        cache.h
+        cache.h)
+
+add_executable(test_http test_http.c
         http.c
         http.h)
