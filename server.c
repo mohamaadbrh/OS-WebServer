@@ -40,3 +40,15 @@ int start_server(int port) {
 
     return server_fd;
 }
+int accept_client(int server_fd) {
+    int client_fd = accept(server_fd, NULL, NULL);
+
+    if (client_fd < 0) {
+        perror("Accept error");
+        return -1;
+    }
+
+    printf("Client connected\n");
+
+    return client_fd;
+}
