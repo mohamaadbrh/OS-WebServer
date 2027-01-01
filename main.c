@@ -214,7 +214,12 @@ int main(int argc, char *argv[]) {
         perror("Directory error");
         return 1;
     }
+    char root[PATH_MAX];
 
+    if (getcwd(root, sizeof(root)) == NULL) {
+        perror("Directory error");
+        return 1;
+    }
     init_cache(&cache, (size_t)cachekb * 1024);
 
     int server_fd = start_server(port);
@@ -301,7 +306,7 @@ int main(int argc, char *argv[]) {
 
             int ms = get_spin_ms(req.path);
 
-            if (ms < 0 || ms > 10000) {
+            if (ms < 0) {
                 send_response(client, 400,
                               "text/plain",
                               "Invalid spin", 12);
@@ -321,7 +326,29 @@ int main(int argc, char *argv[]) {
             strcpy(req.path, "/index.html");
 
         memmove(req.path, req.path + 1,
-                strlen(req.path));
+          strlen(req.path));
+
+        char resolved[PATH_MAX];
+
+        if (realpath(req.path, resolved) == NULL) {
+            send_response(client, 404,
+                          "text/plain", "Not Found", 9);
+
+            close(client);
+            continue;
+        }
+
+        if (req.path[0] == '/' ||
+            (strcmp(root, "/") != 0 &&
+             (strncmp(resolved, root, strlen(root)) != 0 ||
+              resolved[strlen(root)] != '/'))) {
+
+            send_response(client, 403,
+                          "text/plain", "Forbidden", 9);
+
+            close(client);
+            continue;
+              }
 
         struct stat info;
 
