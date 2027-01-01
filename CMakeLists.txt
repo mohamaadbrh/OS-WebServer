@@ -33,3 +33,9 @@ add_executable(test_file test_file.c file.c file.h cache.c
         cache.h)
 
 add_executable(test_special test_special.c special.c special.h)
+if(UNIX)
+    add_executable(test_server
+            test_server.c
+            server.c
+            server.h)
+endif()
