@@ -30,7 +30,7 @@ int read_number(const char *text) {
 Cache cache;
 ThreadPool pool;
 
-pthread_mutex_t cache_mutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_rwlock_t cache_lock = PTHREAD_RWLOCK_INITIALIZER;
 
 int send_all(int client, const char *data, size_t size) {
     while (size > 0) {
@@ -73,8 +73,49 @@ void spin_work(int ms) {
     }
 }
 void handle_request(Request req) {
-    int ms = get_spin_ms(req.path);
 
+    if (strcmp(req.path, "/stats") == 0) {
+
+        char body[4096];
+
+        pthread_mutex_lock(&pool.mutex);
+        pthread_rwlock_rdlock(&cache_lock);
+
+        int started = pool.started;
+
+        double avg = 0;
+
+        if (started > 0)
+            avg = pool.total_wait / started;
+
+        int n = make_stats(
+            body, sizeof(body),
+            pool.total,
+            pool.worker_counts,
+            pool.thread_count,
+            pool.queue.count,
+            pool.max_queue,
+            avg,
+            cache.hit,
+            cache.miss,
+            cache.eviction
+        );
+
+        pthread_rwlock_unlock(&cache_lock);
+        pthread_mutex_unlock(&pool.mutex);
+
+        if (n >= 0 && n < sizeof(body))
+            send_response(req.client, 200,
+                          "text/plain", body, n);
+        else
+            send_response(req.client, 500,
+                          "text/plain", "Error", 5);
+
+        close(req.client);
+        return;
+    }
+
+    int ms = get_spin_ms(req.path);
     if (ms >= 0) {
         spin_work(ms);
 
@@ -91,11 +132,11 @@ void handle_request(Request req) {
     }
     size_t size;
 
-    pthread_mutex_lock(&cache_mutex);
+    pthread_rwlock_wrlock(&cache_lock);
 
     char *data = load_file(&cache, req.path, &size);
 
-    pthread_mutex_unlock(&cache_mutex);
+    pthread_rwlock_unlock(&cache_lock);
 
     if (data == NULL) {
         send_response(req.client, 404,
@@ -247,43 +288,13 @@ int main(int argc, char *argv[]) {
 
             close(client);
             continue;
-        }        if (strcmp(req.path, "/stats") == 0) {
+        }
+        if (strcmp(req.path, "/stats") == 0) {
+            req.size = 0;
 
-            char body[4096];
+            if (!add_request(&pool, req))
+                close(client);
 
-            pthread_mutex_lock(&pool.mutex);
-            pthread_mutex_lock(&cache_mutex);
-
-            int started = pool.started;
-            double avg = 0;
-
-            if (started > 0)
-                avg = pool.total_wait / started;
-
-            int n = make_stats(
-                body, sizeof(body),
-                pool.total,
-                pool.worker_counts,
-                pool.thread_count,
-                pool.queue.count,
-                pool.max_queue,
-                avg,
-                cache.hit,
-                cache.miss,
-                cache.eviction
-            );
-
-            pthread_mutex_unlock(&cache_mutex);
-            pthread_mutex_unlock(&pool.mutex);
-
-            if (n >= 0)
-                send_response(client, 200,
-                              "text/plain", body, n);
-            else
-                send_response(client, 500,
-                              "text/plain", "Error", 5);
-
-            close(client);
             continue;
         }
         if (strncmp(req.path, "/spin", 5) == 0) {
